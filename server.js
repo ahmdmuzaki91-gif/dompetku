@@ -10,11 +10,15 @@ const {
   updateTransaksi,
   deleteTransaksi,
 } = require('./db');
+const {
+  sendJson,
+  readJsonBody,
+  validateTransaksiPayload,
+} = require('./lib/http');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const MAX_BODY_SIZE = 1024 * 1024; // 1 MB
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -25,83 +29,6 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
 };
-
-function sendJson(res, statusCode, data) {
-  const body = JSON.stringify(data);
-  res.writeHead(statusCode, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Content-Length': Buffer.byteLength(body),
-  });
-  res.end(body);
-}
-
-function readJsonBody(req) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let totalBytes = 0;
-
-    req.on('data', (chunk) => {
-      totalBytes += chunk.length;
-      if (totalBytes > MAX_BODY_SIZE) {
-        req.destroy();
-        const err = new Error('Ukuran data terlalu besar.');
-        err.statusCode = 413;
-        reject(err);
-        return;
-      }
-      chunks.push(chunk);
-    });
-
-    req.on('end', () => {
-      const raw = Buffer.concat(chunks).toString('utf-8').trim();
-      if (!raw) {
-        resolve({});
-        return;
-      }
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        const err = new Error('Format JSON tidak valid.');
-        err.statusCode = 400;
-        reject(err);
-      }
-    });
-
-    req.on('error', reject);
-  });
-}
-
-function validateTransaksiPayload(payload) {
-  if (!payload || typeof payload !== 'object') {
-    return { error: 'Data transaksi wajib berupa objek.' };
-  }
-
-  const tipe = String(payload.tipe || '').trim().toLowerCase();
-  if (tipe !== 'pemasukan' && tipe !== 'pengeluaran') {
-    return { error: 'Tipe transaksi harus "pemasukan" atau "pengeluaran".' };
-  }
-
-  const jumlah = Math.round(Number(payload.jumlah));
-  if (!Number.isFinite(jumlah) || jumlah <= 0) {
-    return { error: 'Nominal harus berupa angka lebih dari 0.' };
-  }
-
-  const kategori = String(payload.kategori || '').trim();
-  if (!kategori) {
-    return { error: 'Kategori wajib dipilih.' };
-  }
-
-  const keterangan = String(payload.keterangan || '').trim().slice(0, 200);
-
-  const tanggal = String(payload.tanggal || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) {
-    return { error: 'Format tanggal harus YYYY-MM-DD.' };
-  }
-
-  return {
-    data: { tipe, jumlah, kategori, keterangan, tanggal },
-  };
-}
 
 function serveStaticFile(reqPath, res) {
   const safePath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');

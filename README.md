@@ -3,20 +3,25 @@
 Aplikasi web catatan keuangan pribadi (desktop & mobile PWA) tanpa dependency eksternal (`npm install` tidak diperlukan).
 
 - **Mode Lokal**: Otomatis memakai SQLite lokal (`database/keuangan.db`) dengan `node:sqlite`.
-- **Mode Cloud (Deploy Gratis)**: Jika `TURSO_DATABASE_URL` diisi, otomatis terhubung ke **Turso (SQLite Cloud gratis)** melalui HTTP Pipeline API bawaan `fetch`.
+- **Mode Online Gratis (Vercel + Turso, tanpa kartu kredit)**: Jika `TURSO_DATABASE_URL` diisi, otomatis terhubung ke **Turso (SQLite Cloud gratis)** melalui HTTP Pipeline API bawaan `fetch`.
 
 ## Struktur Folder
 
 ```text
 catatan-keuangan/
 ├── package.json         # Konfigurasi proyek & script "npm start"
+├── vercel.json          # Konfigurasi deploy gratis di Vercel
+├── render.yaml          # Opsi alternatif blueprint Render
 ├── db.js                # Mendukung SQLite lokal & Turso Cloud otomatis
-├── server.js            # Server HTTP, REST API, & akses lokal Wi-Fi
-├── render.yaml          # Konfigurasi Blueprint deploy gratis di Render
-├── .gitignore           # Melindungi database/ dan .env agar tidak ter-upload
-├── .env.example         # Contoh environment variable untuk Turso
+├── server.js            # Server HTTP lokal & akses HP via Wi-Fi
+├── lib/
+│   └── http.js          # Helper bersama (validasi, JSON response, init DB)
+├── api/                 # Endpoint serverless untuk Vercel
+│   ├── health.js        # GET /api/health
+│   ├── transaksi.js     # GET & POST /api/transaksi
+│   └── transaksi/[id].js# PUT & DELETE /api/transaksi/:id
 ├── database/
-│   └── keuangan.db      # File SQLite lokal (dibuat otomatis saat jalan di komputer)
+│   └── keuangan.db      # File SQLite lokal (otomatis diabaikan git)
 └── public/
     ├── index.html       # Struktur desktop & mobile (bottom nav + bottom sheet)
     ├── style.css        # Desain responsif desktop & mobile
@@ -25,55 +30,37 @@ catatan-keuangan/
     └── icon.svg         # Ikon aplikasi
 ```
 
+## Cara Deploy Gratis Tanpa Kartu: **Vercel + Turso**
+
+### Langkah 1: Buat Database Gratis di Turso
+1. Login di https://turso.tech dengan akun GitHub.
+2. Buat database baru bernama `dompetku`.
+3. Salin dua nilai ini dari halaman database:
+   - `TURSO_DATABASE_URL` (contoh: `libsql://dompetku-nama.turso.io`)
+   - `TURSO_AUTH_TOKEN` (klik **Generate Token**)
+
+### Langkah 2: Push Kode ke GitHub
+```bash
+git add .
+git commit -m "Siapkan deploy Vercel + Turso"
+git push
+```
+
+### Langkah 3: Deploy di Vercel
+1. Login di https://vercel.com dengan akun GitHub.
+2. Klik **Add New…** → **Project** → pilih repository `dompetku` → klik **Import**.
+3. Pada **Framework Preset**, biarkan **Other**.
+4. Buka bagian **Environment Variables**, tambahkan:
+   - `TURSO_DATABASE_URL` = *(URL dari Turso)*
+   - `TURSO_AUTH_TOKEN` = *(Token dari Turso)*
+5. Klik **Deploy** dan tunggu ~30 detik sampai selesai.
+6. Buka link `https://dompetku-xxxx.vercel.app` dari HP kamu! Indikator status akan tampil **Terhubung ke Turso Cloud**.
+
 ## Cara Menjalankan di Komputer & HP (Wi-Fi Sama)
 
 ```bash
 npm start
 ```
-
-Terminal akan menampilkan URL untuk komputer (`http://localhost:3000`) dan URL untuk HP di Wi-Fi yang sama (`http://IP_LOKAL:3000`).
-
----
-
-## Cara Deploy Gratis: Turso (Database) + Render (Server)
-
-### Langkah 1: Buat Database Gratis di Turso
-1. Daftar / login di https://turso.tech (bisa pakai akun GitHub).
-2. Buat database baru (misalnya bernama `dompetku`).
-3. Salin dua nilai ini dari halaman database:
-   - **Database URL** (contoh: `libsql://dompetku-nama.turso.io`) → isi ke `TURSO_DATABASE_URL`
-   - **Auth Token** (klik **Generate Token**) → isi ke `TURSO_AUTH_TOKEN`
-
-### Langkah 2: Upload Proyek ke GitHub
-1. Buat repository baru di GitHub (misalnya `dompetku`).
-2. Di folder proyek, jalankan:
-   ```bash
-   git init
-   git add .
-   git commit -m "Deploy DompetKu ke Render + Turso"
-   git branch -M main
-   git remote add origin https://github.com/USERNAME/dompetku.git
-   git push -u origin main
-   ```
-   *(File `database/keuangan.db` otomatis tidak ikut ter-upload karena sudah ada di `.gitignore`.)*
-
-### Langkah 3: Deploy Gratis di Render
-1. Daftar / login di https://render.com (bisa pakai akun GitHub).
-2. Klik **New +** → **Web Service** → pilih repo `dompetku`.
-   *(Atau pilih **Blueprint** agar otomatis membaca file `render.yaml`.)*
-3. Pastikan pengaturan berikut:
-   - **Runtime**: `Node`
-   - **Plan**: `Free`
-   - **Build Command**: `echo "Tidak perlu build tambahan"`
-   - **Start Command**: `npm start`
-4. Di bagian **Environment Variables**, tambahkan:
-   - `NODE_VERSION` = `22`
-   - `TURSO_DATABASE_URL` = *(paste URL dari Turso)*
-   - `TURSO_AUTH_TOKEN` = *(paste Token dari Turso)*
-5. Klik **Deploy Web Service**. Tunggu 1–2 menit sampai status menjadi **Live**.
-6. Buka link `https://nama-app.onrender.com` di HP! Indikator di bawah judul **DompetKu** akan berubah menjadi **Terhubung ke Turso Cloud**.
-
-> **Catatan Free Tier Render:** Jika tidak diakses selama ~15 menit, server Render akan *sleep* sementara dan butuh sekitar 30–60 detik untuk bangun lagi saat pertama kali dibuka. Data keuanganmu di **Turso Cloud tetap aman permanen** dan tidak hilang.
 
 ## Endpoint API
 

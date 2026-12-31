@@ -190,6 +190,12 @@ async function initDb() {
     return;
   }
 
+  if (process.env.VERCEL) {
+    throw new Error(
+      'TURSO_DATABASE_URL belum diatur di Environment Variables Vercel. Tambahkan TURSO_DATABASE_URL dan TURSO_AUTH_TOKEN lalu Redeploy.'
+    );
+  }
+
   // Require node:sqlite hanya pada mode lokal agar kompatibel dengan berbagai versi Node di cloud
   const { DatabaseSync } = require('node:sqlite');
   const dbDir = path.dirname(DB_PATH);
