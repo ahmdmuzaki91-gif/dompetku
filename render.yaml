@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: dompetku-catatan-keuangan
+    runtime: node
+    plan: free
+    buildCommand: echo "Tidak perlu build tambahan"
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

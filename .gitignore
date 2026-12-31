@@ -1,0 +1,10 @@
+# Jangan upload database lokal & file rahasia ke GitHub
+database/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env
+.env.local
+node_modules/
+.DS_Store
